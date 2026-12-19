@@ -1,0 +1,26 @@
+[project]
+name = "can-ai-predict-chaos"
+version = "1.0.0"
+description = "Neural networks learn to forecast a chaotic double pendulum, compared against exact physics and the limit set by the Lyapunov exponent."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Alex Costrita" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "matplotlib==3.11.2",
+    "numpy==2.5.5",
+    "torch==2.16.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]

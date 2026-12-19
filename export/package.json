@@ -1,0 +1,8 @@
+{
+  "name": "can-ai-predict-chaos-export",
+  "private": true,
+  "type": "module",
+  "description": "Plain TypeScript inference of the exported models (no dependencies).",
+  "engines": { "node": ">=23.6" },
+  "scripts": { "test": "node --test chaos-model.test.ts" }
+}
