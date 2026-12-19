@@ -115,7 +115,7 @@ The details, method and limitations are in the [report](docs/report.md).
 ## How to run
 
 Requires [uv](https://docs.astral.sh/uv/) (Python 3.12, pinned dependencies in `uv.lock`) and,
-for the TypeScript test, Node ≥ 23.6. A CUDA GPU is used if one has at least 1.5 GB free;
+for the TypeScript test, Node ≥ 23.6. A CUDA GPU is used if it has at least 0.6 GB free (training peaks at about 0.3 GB);
 otherwise everything runs on the CPU.
 
 ```sh
