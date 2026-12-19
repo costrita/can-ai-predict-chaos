@@ -1,0 +1,27 @@
+{
+  "default": "hnn",
+  "dt": 0.016666666666666666,
+  "models": {
+    "mlp": {
+      "file": "models/mlp.json",
+      "checkpoint": "checkpoints/mlp.pt",
+      "training": "one-step loss",
+      "n_params": 34436,
+      "cost": "1 network evaluation per step"
+    },
+    "node": {
+      "file": "models/node.json",
+      "checkpoint": "checkpoints/node.pt",
+      "training": "one-step loss",
+      "n_params": 34436,
+      "cost": "4 network evaluations per step (RK4)"
+    },
+    "hnn": {
+      "file": "models/hnn.json",
+      "checkpoint": "checkpoints/hnn_ms.pt",
+      "training": "one-step loss, then multi-step rollout loss with a curriculum over the rollout length",
+      "n_params": 34049,
+      "cost": "4 network evaluations and 4 backward passes per step (RK4 on Hamilton's equations)"
+    }
+  }
+}

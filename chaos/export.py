@@ -14,7 +14,7 @@ import torch
 
 from . import config as C
 from .evaluate import load_model
-from .models import MODELS, n_params
+from .models import n_params
 
 FEATURES = {
     "mlp": ["cos(theta1)", "sin(theta1)", "cos(theta2)", "sin(theta2)",
@@ -30,11 +30,19 @@ STEP = {
 }
 
 
+TRAINING = {
+    "onestep": "one-step loss",
+    "ms": "one-step loss, then multi-step rollout loss with a curriculum over the rollout length",
+}
+COST = {"mlp": "1 network evaluation per step", "node": "4 network evaluations per step (RK4)",
+        "hnn": "4 network evaluations and 4 backward passes per step (RK4 on Hamilton's equations)"}
+
+
 def f32list(x) -> list[float]:
     return [float(v) for v in np.asarray(x, dtype=np.float32).ravel()]
 
 
-def spec(name: str, model) -> dict:
+def spec(name: str, model, checkpoint: str) -> dict:
     linears = [m for m in model.net if isinstance(m, torch.nn.Linear)]
     chunks, layers = [], []
     for i, lin in enumerate(linears):
@@ -47,6 +55,8 @@ def spec(name: str, model) -> dict:
     return {
         "format": "can-ai-predict-chaos/v1",
         "model": name,
+        "checkpoint": f"checkpoints/{checkpoint}.pt",
+        "training": TRAINING[checkpoint.split("_")[-1] if "_" in checkpoint else "onestep"],
         "n_params": n_params(model),
         "dt": C.DT,
         "physics": {"m1": C.M1, "m2": C.M2, "l1": C.L1, "l2": C.L2, "g": C.G, "h": C.H, "substeps": C.SUBSTEPS},
@@ -82,18 +92,23 @@ def main():
     states = test[rng.integers(0, len(test), 32), rng.integers(0, test.shape[1], 32)]
     starts = test[:4, 0]
     vectors = {"states": states.tolist(), "rollout_starts": starts.tolist(), "rollout_steps": 120, "models": {}}
-    for name in MODELS:
-        m = load_model(name, "cpu")
-        sp = spec(name, m)
+    manifest = {"default": C.BROWSER_DEFAULT, "dt": C.DT, "models": {}}
+    for label, ck in C.HEADLINE.items():
+        name = label.lower()
+        m = load_model(ck, "cpu")
+        sp = spec(name, m, ck)
         (out_dir / f"{name}.json").write_text(json.dumps(sp, separators=(",", ":")))
-        m64 = load_model(name, "cpu").double()
+        m64 = load_model(ck, "cpu").double()
         with torch.no_grad():
             v = {}
             for tag, mod, dt in (("float32", m, torch.float32), ("float64", m64, torch.float64)):
                 v[f"step_{tag}"] = mod.step(torch.tensor(states, dtype=dt)).double().numpy().tolist()
                 v[f"rollout_{tag}"] = rollout(mod, torch.tensor(starts, dtype=dt), 120).double().numpy().tolist()
         vectors["models"][name] = v
-        print(f"{name}: {sp['n_params']} parameters, {(out_dir / f'{name}.json').stat().st_size / 1024:.0f} KB")
+        manifest["models"][name] = {"file": f"models/{name}.json", "checkpoint": sp["checkpoint"],
+                                    "training": sp["training"], "n_params": sp["n_params"], "cost": COST[name]}
+        print(f"{name} ({ck}): {sp['n_params']} parameters, {(out_dir / f'{name}.json').stat().st_size / 1024:.0f} KB")
+    (C.EXPORT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (C.EXPORT_DIR / "test_vectors.json").write_text(json.dumps(vectors))
 
 

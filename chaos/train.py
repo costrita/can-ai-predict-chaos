@@ -126,10 +126,106 @@ def train(name: str, epochs: int, rollout: int, batch: int, lr: float, device: s
 
 EPOCHS = {"mlp": 200, "node": 150, "hnn": 100}
 
+# --- Multi-step (rollout) fine-tuning -----------------------------------------------------------
+# Starting from the one-step checkpoint, the model is unrolled k steps from random window starts,
+# with backpropagation through the whole rollout, and k follows a curriculum. One "epoch" is a fixed
+# compute budget: N_train * (T - 1) model steps, the same as one epoch of one-step training, split
+# into N_train * (T - 1) / k windows of k steps. Batches hold STEPS_PER_BATCH / k windows.
+# The control run spends exactly the same extra budget with k = 1, so any gain can be attributed
+# to the rollout loss rather than to the extra training.
+CURRICULUM = {"mlp": [(8, 30), (32, 30)], "hnn": [(8, 20), (32, 20)]}  # (k, epochs) per stage
+CONTROL = {name: [(1, sum(e for _, e in stages))] for name, stages in CURRICULUM.items()}
+STEPS_PER_BATCH = 8192
+FINETUNE_LR = 3e-4  # peak learning rate of a stage is FINETUNE_LR / sqrt(k): long rollouts need smaller steps
+GRAD_CLIP = 1.0
+
+
+def load_checkpoint(name: str, device: str):
+    ck = torch.load(C.CKPT_DIR / f"{name}.pt", map_location=device, weights_only=False)
+    arch = ck.get("arch", ck["name"])
+    model = MODELS[arch]({k: np.array(v) for k, v in ck["stats"].items()}).to(device)
+    model.load_state_dict(ck["state_dict"])
+    return model, ck
+
+
+def finetune(base: str, stages: list[tuple[int, int]], out: str, device: str, quick: bool = False):
+    torch.manual_seed(C.SEED_TORCH)
+    np.random.seed(C.SEED_TORCH)
+    torch.use_deterministic_algorithms(True)
+    model, ck = load_checkpoint(base, device)
+    tr = torch.tensor(np.load(C.DATA_DIR / "train.npz")["traj"], dtype=torch.float32, device=device)
+    va = np.load(C.DATA_DIR / "val.npz")["traj"]
+    n, T, _ = tr.shape
+    scale = model.norm.ds_std
+    gen = torch.Generator(device=device).manual_seed(C.SEED_TORCH)
+    opt = torch.optim.Adam(model.parameters(), lr=FINETUNE_LR)
+    log, t0 = [], time.time()
+    print(f"{out}: fine-tuning {base} with stages {stages}")
+    for k, epochs in stages:
+        batch = max(1, STEPS_PER_BATCH // k)
+        steps = (n * (T - 1) // k) // batch
+        if quick:
+            epochs, steps = 1, 3
+        # validation: non-overlapping k-step windows of every validation trajectory
+        starts = np.arange(0, T - k, k)
+        w_va = torch.tensor(
+            va[:, starts[:, None] + np.arange(k + 1)].reshape(-1, k + 1, 4), dtype=torch.float32, device=device
+        )
+        lr = FINETUNE_LR / math.sqrt(k)
+        sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs * steps, pct_start=0.1)
+        offs = torch.arange(k + 1, device=device)
+
+        def val_loss():
+            model.eval()
+            with torch.no_grad():
+                return sum(
+                    rollout_loss(model, w_va[j : j + 4096], scale).item() * len(w_va[j : j + 4096])
+                    for j in range(0, len(w_va), 4096)
+                ) / len(w_va)
+
+        # the weights entering the stage are a candidate too, so a stage never ends worse on validation
+        best = val_loss()
+        best_state = {kk: v.detach().clone() for kk, v in model.state_dict().items()}
+        log.append({"k": k, "epoch": 0, f"val_{k}_step": best})
+        print(f"  k={k:2d} start      val {best:.3e}  (peak lr {lr:.1e})")
+        for ep in range(epochs):
+            model.train()
+            tot = 0.0
+            for _ in range(steps):
+                it = torch.randint(0, n, (batch,), device=device, generator=gen)
+                i0 = torch.randint(0, T - k, (batch,), device=device, generator=gen)
+                wb = tr[it[:, None], i0[:, None] + offs]
+                loss = rollout_loss(model, wb, scale)
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP)
+                opt.step()
+                sched.step()
+                tot += loss.item()
+            vl = val_loss()
+            log.append({"k": k, "epoch": ep + 1, "train": tot / steps, f"val_{k}_step": vl})
+            if vl < best:
+                best, best_state = vl, {kk: v.detach().clone() for kk, v in model.state_dict().items()}
+            print(f"  k={k:2d} epoch {ep + 1:3d}  train {tot / steps:.3e}  val {vl:.3e}  ({time.time() - t0:.0f} s)")
+        model.load_state_dict(best_state)  # best on validation within the stage, then go on
+    torch.save(
+        {"name": out, "arch": ck.get("arch", ck["name"]), "state_dict": model.state_dict(), "stats": ck["stats"],
+         "n_params": n_params(model), "base": base, "stages": stages},
+        C.CKPT_DIR / f"{out}.pt",
+    )
+    meta = {"model": out, "base": base, "stages": stages, "steps_per_batch": STEPS_PER_BATCH, "lr": FINETUNE_LR,
+            "grad_clip": GRAD_CLIP, "train_seconds": round(time.time() - t0, 1), "device": device, "log": log}
+    (C.CKPT_DIR / f"{out}.json").write_text(json.dumps(meta, indent=1))
+    del model, opt, tr
+    if device == "cuda":
+        torch.cuda.empty_cache()
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", default="all", choices=["all", *MODELS])
+    ap.add_argument("--stage", default="all", choices=["all", "onestep", "multistep"],
+                    help="onestep: train from scratch; multistep: rollout fine-tuning and its control")
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--rollout", type=int, default=1)
     ap.add_argument("--batch", type=int, default=4096)
@@ -137,8 +233,15 @@ def main():
     ap.add_argument("--quick", action="store_true", help="one epoch, for a smoke test")
     args = ap.parse_args()
     device = C.pick_device()
-    for name in MODELS if args.model == "all" else [args.model]:
-        train(name, args.epochs or EPOCHS[name], args.rollout, args.batch, args.lr, device, args.quick)
+    names = list(MODELS) if args.model == "all" else [args.model]
+    if args.stage in ("all", "onestep"):
+        for name in names:
+            train(name, args.epochs or EPOCHS[name], args.rollout, args.batch, args.lr, device, args.quick)
+    if args.stage in ("all", "multistep"):
+        for name in names:
+            if name in CURRICULUM:
+                finetune(name, CURRICULUM[name], f"{name}_ms", device, args.quick)
+                finetune(name, CONTROL[name], f"{name}_ctl", device, args.quick)
 
 
 if __name__ == "__main__":

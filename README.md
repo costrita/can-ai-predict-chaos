@@ -25,7 +25,7 @@ The science behind it: [Double pendulum](https://en.wikipedia.org/wiki/Double_pe
 The problem: [below](#the-problem).
 The solution: [`chaos/`](chaos/) (simulation, Lyapunov exponent, models, evaluation).
 The graphs associated with the solution: [`graphs/`](graphs/).
-The report: [`docs/report.md`](docs/report.md).
+The report: [`docs/report.pdf`](docs/report.pdf).
 
 ## The problem
 
@@ -48,10 +48,11 @@ The report: [`docs/report.md`](docs/report.md).
 | Largest Lyapunov exponent, Benettin's two-trajectory method | [`chaos/lyapunov.py`](chaos/lyapunov.py) |
 | Datasets: 4096 train / 256 val / 256 test chaotic starts, plus perturbed twins | [`chaos/data.py`](chaos/data.py) |
 | Three forecasters (PyTorch) | [`chaos/models.py`](chaos/models.py) |
-| Training (same loss for all) | [`chaos/train.py`](chaos/train.py) |
-| Rollouts, horizons, energy drift, butterfly fit | [`chaos/evaluate.py`](chaos/evaluate.py) |
+| Training: one-step loss, then multi-step rollout fine-tuning with an equal-budget control | [`chaos/train.py`](chaos/train.py) |
+| Rollouts, horizons, energy drift, butterfly fit, paired bootstrap CIs | [`chaos/evaluate.py`](chaos/evaluate.py) |
 | Figures | [`chaos/plots.py`](chaos/plots.py) |
 | Browser export and plain-TypeScript inference | [`chaos/export.py`](chaos/export.py), [`export/`](export/) |
+| Report (Typst source, compiled to PDF) | [`docs/report.typ`](docs/report.typ), [`chaos/report.py`](chaos/report.py) |
 | Tests: energy conservation, RK4 order, Lyapunov, model symmetries | [`tests/`](tests/) |
 
 The three forecasters all map the state [θ₁, ω₁, θ₂, ω₂] to the state 1/60 s later and are
@@ -62,18 +63,24 @@ rolled out autoregressively:
 * **Hamiltonian NN**: the network is a scalar energy H(q, p); the motion follows Hamilton's
   equations, so the model has the structure of a conservative system built in.
 
+All three are first trained on a one-step loss. The MLP and the HNN were then fine-tuned on a
+**multi-step loss**: unroll k steps and backpropagate through the whole rollout, with a curriculum
+k = 1 → 8 → 32. A control run got the same extra budget with k = 1. The multi-step version was
+adopted only if its horizon gain was significant and its energy drift was not worse. That held for
+the HNN, but not for the MLP (see [Results](#results-and-conclusion)).
+
 ## Graphs
 
 | | |
 |---|---|
 | ![error growth](graphs/error_growth.png) | ![butterfly](graphs/butterfly.png) |
-| **Error growth.** Median distance to the truth over 256 test pendulums. Every forecast, learned or exact, grows at the same rate e^{λt}; they differ only in where they start. | **The butterfly law.** Horizon of the exact physics against the initial uncertainty: a straight line, 1.67 s per decade. The networks sit where Δθ₀ ≈ 1.5·10⁻³ rad would put them. |
+| **Error growth.** Median distance to the truth over 256 test pendulums. Every forecast, learned or exact, grows at the same rate e^{λt}; they differ only in where they start. | **The butterfly law.** Horizon of the exact physics against the initial uncertainty: a straight line, 1.67 s per decade. The networks sit where Δθ₀ ≈ 10⁻³ rad would put them. |
 | ![horizons](graphs/horizons.png) | ![trajectories](graphs/trajectories.png) |
 | **Horizon distribution** per forecaster, in Lyapunov times. | **One test pendulum**: forecasts follow the truth, then lose it. |
 | ![phase portraits](graphs/phase_portraits.png) | ![energy drift](graphs/energy_drift.png) |
-| **Phase portraits over 60 s.** Long after losing the trajectory, the networks still move like a double pendulum. | **Energy drift.** The Hamiltonian NN drifts 3–6 times less than the other two. |
-
-![lyapunov](graphs/lyapunov.png)
+| **Phase portraits over 60 s.** Long after losing the trajectory, the networks still move like a double pendulum. | **Energy drift.** The Hamiltonian NN drifts 3–7 times less than the other two. |
+| ![lyapunov](graphs/lyapunov.png) | ![multistep](graphs/multistep.png) |
+| **Lyapunov exponent.** Benettin estimates converge to λ ≈ 1.4 s⁻¹. | **Multi-step training.** Horizon and energy changes with paired 95 % CIs: a small gain for the HNN, none for the MLP, and neither beats the equal-budget control. |
 
 ## Results and conclusion
 
@@ -89,57 +96,74 @@ Measured on 256 unseen chaotic starts (full numbers in [`results/metrics.json`](
 | Persistence (the pendulum stays put) | 0.15 s | 0.2 | – |
 | MLP | 3.28 s | 4.5 | 0.31 J |
 | Neural ODE | 3.25 s | 4.5 | 0.35 J |
-| Hamiltonian NN | 3.45 s | 4.8 | 0.09 J |
+| Hamiltonian NN, multi-step (**adopted**, browser default) | 3.57 s | 4.9 | 0.09 J |
+| *Hamiltonian NN, one-step* | *3.45 s* | *4.8* | *0.09 J* |
+| *MLP, multi-step (not adopted)* | *3.33 s* | *4.6* | *0.31 J* |
 | Exact physics, Δθ₀ = 10⁻⁴ rad | 5.41 s | 7.5 | 0.001 J |
 | Exact physics, Δθ₀ = 10⁻⁶ rad | 8.80 s | 12.2 | 10⁻⁵ J |
 | Exact physics, Δθ₀ = 10⁻⁸ rad | 12.03 s | 16.7 | 10⁻⁶ J |
 
 * **The networks do learn the physics.** All three forecast a pendulum they have never seen for
-  about 3.3 s (4.5 Lyapunov times), twenty times longer than the trivial forecast, and keep moving
-  like a double pendulum long after that.
+  3.3–3.6 s (4.5–4.9 Lyapunov times), more than twenty times longer than the trivial forecast, and
+  keep moving like a double pendulum long after that.
 * **They are limited by the same law as the exact equations.** Their error is about 6·10⁻⁴ per
-  step, which is worth an initial-angle uncertainty of about 1.5·10⁻³ rad. From there the error
+  step, which is worth an initial-angle uncertainty of about 10⁻³ rad (1.2–1.8·10⁻³). From there the error
   grows at the same rate e^{λt} as in the true system.
 * **The butterfly law is brutal.** Each extra decimal digit of initial precision buys only
   ln(10)/λ = 1.66 s (measured: 1.67 s). Knowing the angles to 10⁻⁸ rad (10 nanometres at the end of a
   1 m rod) gives 12 s. By the same law, a network ten times more accurate than
   ours would gain about 1.7 s, and one a million times more accurate about 10 s.
-* **Physics-aware structure helps energy, not horizon.** The Hamiltonian NN conserves energy 3–6
-  times better, but its horizon gain over the MLP (+0.03 s median) is within noise; it beats the
-  neural ODE by 0.12 s (95 % CI 0.03–0.22 s).
+* **Physics-aware structure mainly helps energy.** The Hamiltonian NN conserves energy 3–7 times
+  better. Its horizon edge is small. Trained one-step, it beats the MLP by +0.18 s (95 % CI −0.05
+  to +0.32 s, not significant). After multi-step training it beats the MLP by +0.29 s (CI +0.08 to
+  +0.44 s) and the neural ODE by +0.32 s (CI +0.08 to +0.49 s).
+* **Multi-step training barely moves the horizon.** It gives the HNN +0.12 s (95 % CI +0.01 to
+  +0.26 s, energy drift unchanged), so it was adopted under the rule set beforehand. It gives the
+  MLP +0.06 s (CI −0.07 to +0.20 s), so it was not adopted. Neither gain is distinguishable from
+  spending the same extra budget on one-step training (HNN +0.04 s, MLP +0.06 s). Read honestly,
+  rollout training helps marginally at best. That is what the butterfly law predicts: shaving a
+  fraction off the model error moves the horizon by a fraction of 1.7 s.
 
 So: yes, AI can predict chaos, for a few Lyapunov times, and then no one can. Beyond the horizon
 the question stops being about the model and becomes about how precisely the present is known.
-The details, method and limitations are in the [report](docs/report.md).
+The full method, results and limitations are in the report:
+[**docs/report.pdf**](docs/report.pdf) (source: [docs/report.typ](docs/report.typ)).
 
 ## How to run
 
 Requires [uv](https://docs.astral.sh/uv/) (Python 3.12, pinned dependencies in `uv.lock`) and,
-for the TypeScript test, Node ≥ 23.6. A CUDA GPU is used if it has at least 0.6 GB free;
-otherwise everything runs on the CPU (GPU results can differ in the last digits).
+for the TypeScript test, Node ≥ 23.6. The PDF report is compiled by the Typst compiler from the
+pinned `typst` Python package, so no system install is needed.
 
 ```sh
 uv sync              # create the environment
-make all             # data -> train -> evaluate -> plots -> export -> tests
+make all             # data -> train -> evaluate -> plots -> export -> report -> tests
 ```
 
-or step by step: `make data`, `make train`, `make evaluate`, `make plots`, `make export`,
-`make test`. Seeds are fixed. Generating the data takes about 3 minutes on a desktop CPU;
-training takes about 30 minutes on a 32-thread desktop CPU (MLP 3 min, neural ODE 10 min, HNN 17 min).
-The committed weights were trained on the CPU, and a rerun from a clean clone reproduced them bit for bit.
-The datasets (about 120 MB) are not committed; the trained weights (`checkpoints/`, 430 KB)
-and results are, so `make evaluate plots export` works straight after `make data`.
+or step by step: `make data`, `make train-onestep`, `make train-multistep`, `make evaluate`,
+`make plots`, `make export`, `make report`, `make test`. Seeds are fixed. On a 32-thread desktop
+CPU the full run takes about 1.5 hours:
+- data: 3 min
+- one-step training: 30 min (MLP 3, neural ODE 10, HNN 17)
+- multi-step fine-tuning and controls: 45 min (the HNN curriculum alone takes 33)
+
+Training runs on the CPU by default (`DEVICE=cpu`), where it is reproducible bit for bit. The
+committed weights were trained that way, and a rerun from a clean clone reproduces them exactly.
+`make all DEVICE=auto` uses a CUDA GPU if it has at least 2 GB free; results can then differ in
+the last digits. The datasets (about 120 MB) are not committed. The trained weights
+(`checkpoints/`, 1.1 MB) and the results are, so `make evaluate plots export report` works right
+after `make data`.
 
 ## Project structure
 
 ```
 chaos/          simulation, Lyapunov exponent, models, training, evaluation, plots, export
 tests/          pytest: energy conservation, RK4 order, Lyapunov exponent, model symmetries
-checkpoints/    trained weights (*.pt) and training logs (*.json)
+checkpoints/    trained weights and logs: one-step (mlp, node, hnn), multi-step (*_ms), controls (*_ctl)
 results/        metrics.json (headline numbers) and curves.npz (data behind the figures)
 graphs/         figures, PNG and PDF
-export/         browser models (JSON), plain-TypeScript inference, Node test
-docs/           report.md
+export/         browser models (JSON, default: HNN), manifest, plain-TypeScript inference, Node test
+docs/           report.typ (Typst source), report.pdf, refs.bib
 data/           generated datasets (git-ignored)
 ```
 

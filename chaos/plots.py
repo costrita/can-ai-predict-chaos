@@ -6,6 +6,7 @@ Monochrome-friendly: forecasters are told apart by line style and grey level, no
 import json
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -29,7 +30,10 @@ plt.rcParams.update(
     }
 )
 
-MODELS = ["MLP", "NODE", "HNN"]
+MODELS = list(C.HEADLINE)  # labels in the main figures
+CK_LABEL = {"mlp": "MLP", "node": "NODE", "hnn": "HNN", "mlp_ms": "MLP-MS", "hnn_ms": "HNN-MS",
+            "mlp_ctl": "MLP-CTL", "hnn_ctl": "HNN-CTL"}
+KEY = {lab: CK_LABEL[ck] for lab, ck in C.HEADLINE.items()}  # label -> key in curves / metrics
 STYLE = {
     "MLP": dict(color="0.0", ls="-", lw=1.6),
     "NODE": dict(color="0.35", ls="--", lw=1.6),
@@ -62,7 +66,49 @@ def label(name: str) -> str:
     if name.startswith("Exact"):
         e = int(name.split("1e")[1])
         return f"exact physics, Δθ₀ = 10$^{{{e}}}$ rad"
-    return {"MLP": "MLP (one-step map)", "NODE": "neural ODE", "HNN": "Hamiltonian NN"}.get(name, name.lower())
+    base = {"MLP": "MLP (one-step map)", "NODE": "neural ODE", "HNN": "Hamiltonian NN"}.get(name, name.lower())
+    if name in KEY and KEY[name].endswith("-MS"):
+        base += ", multi-step trained"
+    return base
+
+
+def multistep_figure(c, m, x, tl):
+    """Error growth, horizon gains and energy changes of the multi-step models, with paired 95 % CIs."""
+    boot = m["paired_bootstrap_95ci"]
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2), gridspec_kw={"width_ratios": [1.2, 1, 0.8]}, layout="constrained")
+    a = axes[0]
+    st = {"MLP": dict(color="0", ls="-", lw=1.3), "MLP-MS": dict(color="0", ls=(0, (1, 1)), lw=1.6),
+          "HNN": dict(color="0.55", ls="-", lw=1.3), "HNN-MS": dict(color="0.55", ls=(0, (1, 1)), lw=1.6)}
+    names = {"MLP": "MLP, one-step", "MLP-MS": "MLP, multi-step", "HNN": "HNN, one-step", "HNN-MS": "HNN, multi-step"}
+    for k, sty in st.items():
+        a.plot(x, c[f"{k}|bob"][1], label=names[k], **sty)
+    a.axhline(C.HORIZON_THRESHOLD, color="0", lw=0.6)
+    a.set_yscale("log")
+    a.set_xlim(0, 10)
+    a.set_ylim(1e-5, 5)
+    a.set_xlabel("time (Lyapunov times)")
+    a.set_ylabel("median end-bob error (m)")
+    a.set_title("Error growth")
+    a.legend(fontsize=8, loc="upper left")
+    rows = [("MLP-MS vs MLP", "MLP: multi-step − one-step"), ("MLP-CTL vs MLP", "MLP: control − one-step"),
+            ("MLP-MS vs MLP-CTL", "MLP: multi-step − control"), ("HNN-MS vs HNN", "HNN: multi-step − one-step"),
+            ("HNN-CTL vs HNN", "HNN: control − one-step"), ("HNN-MS vs HNN-CTL", "HNN: multi-step − control")]
+    rows = [r for r in rows if r[0] in boot]
+    for ax, q, xl, title in ((axes[1], "horizon", "difference of median horizon (s)", "Horizon gain"),
+                             (axes[2], "energy_30s", "difference of median |ΔE| at 30 s (J)", "Energy error change")):
+        for i, (key, lab) in enumerate(rows):
+            b = boot[key][q]
+            lo, hi = b["ci95"]
+            ax.errorbar([b["median_difference"]], [i], xerr=[[b["median_difference"] - lo], [hi - b["median_difference"]]],
+                        fmt="o", color="0", mfc="0" if b["significant"] else "white", ms=5, capsize=3)
+        ax.axvline(0, color="0.5", lw=0.8)
+        ax.set_yticks(range(len(rows)), [r[1] for r in rows] if ax is axes[1] else [""] * len(rows))
+        ax.invert_yaxis()
+        ax.set_xlabel(xl)
+        ax.set_title(title + "\n(95 % CI; filled = significant)", fontsize=9.5)
+        ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
+    fig.suptitle("Does multi-step training lengthen the horizon? Paired bootstrap over 256 test pendulums")
+    save(fig, "multistep")
 
 
 def main():
@@ -103,7 +149,7 @@ def main():
             q = c[f"{exact_name(e)}|{kind}"]
             ax.plot(x, q[1], color=EXACT_SHADES[e], lw=1.0, ls=(0, (5, 2)), label=label(exact_name(e)))
         for name in MODELS:
-            q = c[f"{name}|{kind}"]
+            q = c[f"{KEY[name]}|{kind}"]
             ax.plot(x, q[1], label=label(name), **STYLE[name])
             if name == "MLP":
                 ax.fill_between(x, q[0], q[2], color="0.85", lw=0, zorder=0)
@@ -130,7 +176,7 @@ def main():
 
     # 3. Horizon distribution -----------------------------------------------------------------
     names = ["Persistence", *MODELS, *[exact_name(e) for e in exps]]
-    data = [c[f"{n}|horizon"] / tl for n in names]
+    data = [c[f"{KEY.get(n, n)}|horizon"] / tl for n in names]
     fig, ax = plt.subplots(figsize=(8, 4.2))
     bp = ax.boxplot(data, orientation="horizontal", widths=0.6, patch_artist=True, showfliers=True,
                     flierprops=dict(marker=".", markersize=3, markerfacecolor="0.4", markeredgecolor="none"),
@@ -160,8 +206,8 @@ def main():
                   f"(ln10/λ = {fit['lyapunov_prediction_ln10_over_lambda']:.2f} s)")
     marks = {"MLP": "s", "NODE": "D", "HNN": "^"}
     for name in MODELS:
-        h = f[name]["horizon_s_median"] / tl
-        eq = f[name]["equivalent_dtheta0"]
+        h = f[KEY[name]]["horizon_s_median"] / tl
+        eq = f[KEY[name]]["equivalent_dtheta0"]
         ax.axhline(h, **{**STYLE[name], "lw": 0.9})
         ax.plot([eq], [h], marker=marks[name], color="0", mfc="white", ms=7, ls="none",
                 label=f"{label(name)}: {h:.1f} T$_λ$ ≈ knowing θ₀ to {eq:.1e} rad")
@@ -182,13 +228,13 @@ def main():
     for ax, i, yl in ((axes[0], 0, "θ₁ (rad, wrapped)"), (axes[1], 2, "θ₂ (rad, wrapped)")):
         ax.plot(tt, broken(true[:, i]), color="0", lw=2.6, alpha=0.25, label="truth")
         for name in MODELS:
-            ax.plot(tt, broken(c[f"{name}|example"][:k, i]), label=label(name), **{**STYLE[name], "lw": 1.0})
+            ax.plot(tt, broken(c[f"{KEY[name]}|example"][:k, i]), label=label(name), **{**STYLE[name], "lw": 1.0})
         ax.set_ylabel(yl)
         ax.set_ylim(-np.pi * 1.05, np.pi * 1.05)
     axes[0].legend(fontsize=8, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.3))
     tb = bob(true)
     for name in MODELS:
-        err = np.linalg.norm(bob(c[f"{name}|example"][:k]) - tb, axis=-1)
+        err = np.linalg.norm(bob(c[f"{KEY[name]}|example"][:k]) - tb, axis=-1)
         axes[2].plot(tt, err, label=label(name), **{**STYLE[name], "lw": 1.0})
     for e in shown:
         p = c[f"{exact_name(e)}|example"][:k]
@@ -202,13 +248,13 @@ def main():
     axes[2].legend(fontsize=7, ncol=2, loc="lower right")
     for ax in axes:
         for name in MODELS:
-            ax.axvline(c[f"{name}|horizon"][0], color=STYLE[name]["color"], lw=0.5, ls=":")
+            ax.axvline(c[f"{KEY[name]}|horizon"][0], color=STYLE[name]["color"], lw=0.5, ls=":")
     fig.suptitle("One test trajectory: forecasts follow the truth, then lose it", y=1.02)
     save(fig, "trajectories")
 
     # 6. Phase portraits (60 s, wrapped angle of the outer rod) -------------------------------
     fig, axes = plt.subplots(1, 4, figsize=(12, 3.3), sharex=True, sharey=True)
-    series = [("truth", c["true_long"])] + [(label(n), c[f"{n}_long"]) for n in MODELS]
+    series = [("truth", c["true_long"])] + [(label(n), c[f"{KEY[n]}_long"]) for n in MODELS]
     for ax, (title, s) in zip(axes, series):
         ax.plot(broken(s[:, 2]), s[:, 3], color="0.1", lw=0.25, rasterized=True)
         ax.set_title(title, fontsize=10)
@@ -223,7 +269,7 @@ def main():
     # 7. Energy drift -------------------------------------------------------------------------
     fig, ax = plt.subplots(figsize=(7, 3.8))
     for name in MODELS:
-        q = c[f"{name}|energy"]
+        q = c[f"{KEY[name]}|energy"]
         ax.plot(t, q[1], label=label(name), **STYLE[name])
         ax.fill_between(t, q[0], q[2], color=STYLE[name]["color"], alpha=0.12, lw=0)
     q = c["Truth|energy"]
@@ -234,6 +280,9 @@ def main():
     ax.set_title("Energy drift of the forecasts (E(0) between 10 and 25 J)")
     ax.legend(fontsize=8)
     save(fig, "energy_drift")
+    # 8. Multi-step (rollout) training against one-step training ---------------------------
+    if "MLP-MS|horizon" in c and "HNN-MS|horizon" in c:
+        multistep_figure(c, m, x, tl)
     print(f"wrote {len(list(C.GRAPHS_DIR.glob('*.png')))} figures to {C.GRAPHS_DIR}")
 
 

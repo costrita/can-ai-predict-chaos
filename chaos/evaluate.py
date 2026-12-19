@@ -27,11 +27,31 @@ EXAMPLE = 0  # index of the test trajectory used for the example plots
 DEMO_START = np.array([2.2, 0.0, 2.6, 0.0])  # costrita.com figure
 
 
+# checkpoint -> label. "-MS": multi-step (rollout) fine-tuning; "-CTL": the same extra budget at k = 1.
+LEARNED = {"mlp": "MLP", "node": "NODE", "hnn": "HNN",
+           "mlp_ms": "MLP-MS", "hnn_ms": "HNN-MS", "mlp_ctl": "MLP-CTL", "hnn_ctl": "HNN-CTL"}
+COMPARISONS = [("HNN", "MLP"), ("NODE", "MLP"), ("HNN", "NODE"),
+               ("MLP-MS", "MLP"), ("HNN-MS", "HNN"), ("MLP-CTL", "MLP"), ("HNN-CTL", "HNN"),
+               ("MLP-MS", "MLP-CTL"), ("HNN-MS", "HNN-CTL"), ("HNN-MS", "MLP-MS"),
+               ("HNN-MS", "MLP"), ("HNN-MS", "NODE")]
+N_BOOT = 10_000
+
+
 def load_model(name: str, device: str):
     ck = torch.load(C.CKPT_DIR / f"{name}.pt", map_location=device, weights_only=False)
-    model = MODELS[name]({k: np.array(v) for k, v in ck["stats"].items()}).to(device)
+    model = MODELS[ck.get("arch", name)]({k: np.array(v) for k, v in ck["stats"].items()}).to(device)
     model.load_state_dict(ck["state_dict"])
     return model.eval()
+
+
+def paired_bootstrap(a: np.ndarray, b: np.ndarray, seed: int = 0) -> dict:
+    """Median of a minus median of b, with a 95 % CI from resampling trajectories (paired)."""
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(a), (N_BOOT, len(a)))
+    diff = np.median(a[idx], axis=1) - np.median(b[idx], axis=1)
+    lo, hi = np.percentile(diff, [2.5, 97.5])
+    return {"median_difference": float(np.median(a) - np.median(b)), "ci95": [float(lo), float(hi)],
+            "significant": bool(lo > 0 or hi < 0), "fraction_a_greater": float(np.mean(a > b))}
 
 
 def rollout(model, s0: np.ndarray, n_steps: int, device: str) -> np.ndarray:
@@ -85,17 +105,20 @@ def main():
 
     forecasts = {"Persistence": np.repeat(traj[:, :1], T, axis=1)}
     one_step = {}
-    for name in MODELS:
-        m = load_model(name, device)
-        forecasts[m.name] = rollout(m, traj[:, 0], T - 1, device)
-        one_step[m.name] = one_step_error(m, traj, device)
+    learned = [lab for ck, lab in LEARNED.items() if (C.CKPT_DIR / f"{ck}.pt").exists()]
+    for ck, lab in LEARNED.items():
+        if lab not in learned:
+            continue
+        m = load_model(ck, device)
+        forecasts[lab] = rollout(m, traj[:, 0], T - 1, device)
+        one_step[lab] = one_step_error(m, traj, device)
         # long rollout from the example initial condition, for the phase portraits
-        forecasts[m.name + "_long"] = rollout(m, traj[EXAMPLE : EXAMPLE + 1, 0], int(60 / C.DT), device)[0]
+        forecasts[lab + "_long"] = rollout(m, traj[EXAMPLE : EXAMPLE + 1, 0], int(60 / C.DT), device)[0]
         del m
     for k, dl in enumerate(deltas):
         forecasts[f"Exact, dθ0=1e{int(round(np.log10(dl)))}"] = pert[k]
 
-    curves, summary = {"t": t, "deltas": deltas, "lyapunov": lam}, {}
+    curves, summary, per_traj = {"t": t, "deltas": deltas, "lyapunov": lam}, {}, {}
     names = [k for k in forecasts if not k.endswith("_long")]
     for name in names:
         p = forecasts[name]
@@ -108,6 +131,7 @@ def main():
         curves[f"{name}|energy"] = quantiles(de)
         curves[f"{name}|horizon"] = h
         curves[f"{name}|example"] = p[EXAMPLE]
+        per_traj[name] = {"horizon": h, "energy_5s": de[:, int(5 / C.DT)], "energy_30s": de[:, -1]}
         summary[name] = {
             "horizon_s_median": float(np.median(h)),
             "horizon_s_iqr": [float(np.quantile(h, 0.25)), float(np.quantile(h, 0.75))],
@@ -122,9 +146,17 @@ def main():
     # Butterfly law: median horizon is linear in log10(delta); slope should be ln(10) / lambda.
     hb = np.array([summary[f"Exact, dθ0=1e{int(round(np.log10(dl)))}"]["horizon_s_median"] for dl in deltas])
     slope, intercept = np.polyfit(np.log10(deltas), hb, 1)
-    for name in MODELS.values():
-        h = summary[name.name]["horizon_s_median"]
-        summary[name.name]["equivalent_dtheta0"] = float(10 ** ((h - intercept) / slope))
+    for name in learned:
+        h = summary[name]["horizon_s_median"]
+        summary[name]["equivalent_dtheta0"] = float(10 ** ((h - intercept) / slope))
+
+    # Paired bootstrap over the 256 test trajectories: horizon (s) and energy error (J)
+    comparisons = {}
+    for a, b in COMPARISONS:
+        if a in per_traj and b in per_traj:
+            comparisons[f"{a} vs {b}"] = {
+                q: paired_bootstrap(per_traj[a][q], per_traj[b][q]) for q in ("horizon", "energy_5s", "energy_30s")
+            }
 
     # Lyapunov convergence for the site's demo start and a few test initial conditions
     starts = np.concatenate([DEMO_START[None], traj[:5, 0]])
@@ -133,8 +165,8 @@ def main():
 
     # exact references for the phase portraits and for the integrator's own energy drift
     curves["true_long"] = integrate(traj[EXAMPLE, 0], 60.0, every=C.SUBSTEPS)
-    for name in MODELS.values():
-        curves[f"{name.name}_long"] = forecasts[name.name + "_long"]
+    for name in learned:
+        curves[f"{name}_long"] = forecasts[name + "_long"]
     # the test trajectories are the exact RK4 solution: their energy error is the integrator's own drift
     exact_drift = np.abs(energy(traj) - e0)
     curves["Truth|energy"] = quantiles(exact_drift)
@@ -160,6 +192,7 @@ def main():
         },
         "exact_rk4_energy_error_J_median_at_30s": float(np.median(drift)),
         "forecasters": summary,
+        "paired_bootstrap_95ci": comparisons,
     }
     C.RESULTS_DIR.mkdir(exist_ok=True)
     (C.RESULTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False))

@@ -61,3 +61,15 @@ for (const name of Object.keys(vectors.models)) {
     assert.ok(spec.n_params >= 20000 && spec.n_params <= 50000);
   });
 }
+
+test('manifest: the default model is listed, loads and steps', () => {
+  const manifest = JSON.parse(readFileSync(new URL('manifest.json', here), 'utf8'));
+  assert.ok(manifest.default in manifest.models, `default ${manifest.default} not in manifest`);
+  assert.deepEqual(Object.keys(manifest.models).sort(), Object.keys(vectors.models).sort());
+  const entry = manifest.models[manifest.default];
+  const spec: ModelSpec = JSON.parse(readFileSync(new URL(entry.file, here), 'utf8'));
+  assert.equal(spec.model, manifest.default);
+  assert.equal(spec.n_params, entry.n_params);
+  const s = loadModel(spec).step([2.2, 0, 2.6, 0]);
+  assert.ok(s.every(Number.isFinite));
+});

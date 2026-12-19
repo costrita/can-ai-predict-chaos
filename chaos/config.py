@@ -51,10 +51,20 @@ SEED_TRAIN, SEED_VAL, SEED_TEST = 1, 2, 3
 SEED_TORCH = 0
 
 
-def pick_device(min_free_gb: float = 0.6) -> str:
-    """CUDA if available with enough free memory (the GPU may be shared), else CPU."""
+def pick_device(min_free_gb: float = 2.0) -> str:
+    """Device from the CHAOS_DEVICE environment variable: "cpu" (default), "cuda", or "auto".
+
+    The committed weights were trained on the CPU, where runs are bit-for-bit reproducible.
+    "auto" uses CUDA only if the (possibly shared) GPU has at least `min_free_gb` free; GPU results
+    can differ from the CPU ones in the last digits.
+    """
+    import os
+
     import torch
 
+    choice = os.environ.get("CHAOS_DEVICE", "cpu")
+    if choice != "auto":
+        return choice
     if torch.cuda.is_available():
         try:
             free, _ = torch.cuda.mem_get_info()
@@ -64,3 +74,13 @@ def pick_device(min_free_gb: float = 0.6) -> str:
         except RuntimeError:
             print("GPU not usable: using the CPU")
     return "cpu"
+
+
+# --- Models used for the headline results, the main figures and the browser export ----------
+# Multi-step fine-tuning is adopted for a model only if its horizon gain over the one-step model
+# is significant (paired-bootstrap 95 % CI excluding 0) and its energy drift is not worse. The
+# decision is recorded here after `make evaluate` (see results/metrics.json, paired_bootstrap_95ci).
+# Outcome (results/metrics.json): HNN-MS vs HNN +0.12 s, CI [+0.01, +0.26], energy not worse -> adopted.
+# MLP-MS vs MLP +0.06 s, CI [-0.07, +0.20] -> not adopted. The neural ODE was not fine-tuned.
+HEADLINE = {"MLP": "mlp", "NODE": "node", "HNN": "hnn_ms"}  # label -> checkpoint
+BROWSER_DEFAULT = "hnn"  # the model the live demo loads

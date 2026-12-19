@@ -1,32 +1,44 @@
-# Full pipeline: make all  (about 30-40 min on a desktop CPU, faster with a free GPU)
+# Full pipeline: make all  (about 1 h on a 32-thread desktop CPU)
+#   DEVICE=cpu  (default) bit-for-bit reproducible; the committed weights were trained this way
+#   DEVICE=auto uses the GPU if it has at least 2 GB free (results can differ in the last digits)
 PY := uv run python -u
+DEVICE ?= cpu
+export CHAOS_DEVICE := $(DEVICE)
 export PYTHONUNBUFFERED := 1
 
-.PHONY: all data train evaluate plots export test test-py test-ts clean
+.PHONY: all data train train-onestep train-multistep evaluate plots export report test test-py test-ts clean
 
-all: data train evaluate plots export test
+all: data train evaluate plots export report test
 
-data:        ## simulate the train / val / test trajectories (data/, not committed)
+data:             ## simulate the train / val / test trajectories (data/, not committed)
 	$(PY) -m chaos.data
 
-train:       ## train MLP, neural ODE and HNN (checkpoints/)
-	$(PY) -m chaos.train
+train: train-onestep train-multistep
 
-evaluate:    ## forecasts vs truth vs butterfly baseline (results/)
+train-onestep:    ## MLP, neural ODE and HNN, one-step loss (checkpoints/{mlp,node,hnn}.pt)
+	$(PY) -m chaos.train --stage onestep
+
+train-multistep:  ## rollout fine-tuning k = 8 -> 32 and its equal-budget control (checkpoints/*_ms.pt, *_ctl.pt)
+	$(PY) -m chaos.train --stage multistep
+
+evaluate:         ## forecasts vs truth vs butterfly baseline, paired bootstrap CIs (results/)
 	$(PY) -m chaos.evaluate
 
-plots:       ## figures (graphs/*.png, graphs/*.pdf)
+plots:            ## figures (graphs/*.png, graphs/*.pdf)
 	$(PY) -m chaos.plots
 
-export:      ## browser weights and test vectors (export/)
+export:           ## browser weights, manifest and test vectors (export/)
 	$(PY) -m chaos.export
+
+report:           ## docs/report.pdf from docs/report.typ (Typst compiler from PyPI, no system install)
+	$(PY) -m chaos.report
 
 test: test-py test-ts
 
 test-py:
 	uv run pytest
 
-test-ts:     ## plain TypeScript inference vs PyTorch (Node >= 23.6)
+test-ts:          ## plain TypeScript inference vs PyTorch (Node >= 23.6)
 	node --test export/chaos-model.test.ts
 
 clean:
