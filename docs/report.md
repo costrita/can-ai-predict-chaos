@@ -99,7 +99,8 @@ All three are trained on the same one-step loss: the mean squared error of the p
 state, each component divided by the standard deviation of the true one-step increment. The
 optimiser is Adam with a one-cycle learning rate (peak 2 × 10⁻³) and batches of 4096, for
 200 / 150 / 100 epochs (MLP / neural ODE / HNN). The checkpoint with the lowest validation loss is
-kept. Training took 3, 10 and 17 minutes on an RTX 4070 Ti SUPER. Final validation losses are
+kept. Training took 3, 10 and 17 minutes on a 32-thread desktop CPU; a rerun from a clean checkout
+reproduced the weights bit for bit. Final validation losses are
 1.4 × 10⁻⁶, 2.4 × 10⁻⁶ and 1.8 × 10⁻⁶.
 
 ## 2.5 Evaluation

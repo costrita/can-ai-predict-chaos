@@ -115,8 +115,8 @@ The details, method and limitations are in the [report](docs/report.md).
 ## How to run
 
 Requires [uv](https://docs.astral.sh/uv/) (Python 3.12, pinned dependencies in `uv.lock`) and,
-for the TypeScript test, Node ≥ 23.6. A CUDA GPU is used if it has at least 0.6 GB free (training peaks at about 0.3 GB);
-otherwise everything runs on the CPU.
+for the TypeScript test, Node ≥ 23.6. A CUDA GPU is used if it has at least 0.6 GB free;
+otherwise everything runs on the CPU (GPU results can differ in the last digits).
 
 ```sh
 uv sync              # create the environment
@@ -125,7 +125,8 @@ make all             # data -> train -> evaluate -> plots -> export -> tests
 
 or step by step: `make data`, `make train`, `make evaluate`, `make plots`, `make export`,
 `make test`. Seeds are fixed. Generating the data takes about 3 minutes on a desktop CPU;
-training takes about 30 minutes on an RTX 4070 Ti SUPER (MLP 3 min, neural ODE 10 min, HNN 17 min).
+training takes about 30 minutes on a 32-thread desktop CPU (MLP 3 min, neural ODE 10 min, HNN 17 min).
+The committed weights were trained on the CPU, and a rerun from a clean clone reproduced them bit for bit.
 The datasets (about 120 MB) are not committed; the trained weights (`checkpoints/`, 430 KB)
 and results are, so `make evaluate plots export` works straight after `make data`.
 

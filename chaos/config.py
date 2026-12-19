@@ -52,7 +52,7 @@ SEED_TORCH = 0
 
 
 def pick_device(min_free_gb: float = 0.6) -> str:
-    """CUDA if available with enough free memory (training peaks at ~0.3 GB; the GPU may be shared), else CPU."""
+    """CUDA if available with enough free memory (the GPU may be shared), else CPU."""
     import torch
 
     if torch.cuda.is_available():

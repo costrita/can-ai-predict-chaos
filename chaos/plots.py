@@ -46,7 +46,7 @@ def exact_name(e: int) -> str:
 def save(fig, name):
     C.GRAPHS_DIR.mkdir(exist_ok=True)
     fig.savefig(C.GRAPHS_DIR / f"{name}.png", dpi=200)
-    fig.savefig(C.GRAPHS_DIR / f"{name}.pdf")
+    fig.savefig(C.GRAPHS_DIR / f"{name}.pdf", metadata={"CreationDate": None})  # reproducible bytes
     plt.close(fig)
 
 
