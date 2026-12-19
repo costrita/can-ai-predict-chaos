@@ -1,6 +1,6 @@
-# Full pipeline: make all  (about 1 h on a 32-thread desktop CPU)
-#   DEVICE=cpu  (default) bit-for-bit reproducible; the committed weights were trained this way
-#   DEVICE=auto uses the GPU if it has at least 2 GB free (results can differ in the last digits)
+# Full pipeline: make all  (about 1.5 h on a 32-thread desktop CPU)
+#   DEVICE=cpu  (default, always) bit-for-bit reproducible; the committed weights were trained this way
+#   DEVICE=cuda or DEVICE=auto (GPU if >= 2 GB free): opt-in, NOT reproducible across devices
 PY := uv run python -u
 DEVICE ?= cpu
 export CHAOS_DEVICE := $(DEVICE)

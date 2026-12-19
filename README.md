@@ -147,10 +147,13 @@ CPU the full run takes about 1.5 hours:
 - one-step training: 30 min (MLP 3, neural ODE 10, HNN 17)
 - multi-step fine-tuning and controls: 45 min (the HNN curriculum alone takes 33)
 
-Training runs on the CPU by default (`DEVICE=cpu`), where it is reproducible bit for bit. The
-committed weights were trained that way, and a rerun from a clean clone reproduces them exactly.
-`make all DEVICE=auto` uses a CUDA GPU if it has at least 2 GB free; results can then differ in
-the last digits. The datasets (about 120 MB) are not committed. The trained weights
+Training and evaluation always run on the CPU unless you opt in, whatever GPU is present, and
+the CPU runs are reproducible bit for bit. Every committed weight file was trained on the CPU, and
+a rerun from a clean clone reproduces them exactly. To use a GPU, run `make all DEVICE=cuda`
+(`CHAOS_DEVICE=cuda`), or `DEVICE=auto` to use the GPU only when it has at least 2 GB free.
+GPU runs are **not** reproducible across devices: the weights, and therefore the numbers, differ
+from the committed CPU ones in the last digits, and that difference grows over a chaotic rollout.
+The datasets (about 120 MB) are not committed. The trained weights
 (`checkpoints/`, 1.1 MB) and the results are, so `make evaluate plots export report` works right
 after `make data`.
 
