@@ -25,6 +25,7 @@ The science behind it: [Double pendulum](https://en.wikipedia.org/wiki/Double_pe
 The problem: [below](#the-problem).
 The solution: [`chaos/`](chaos/) (simulation, Lyapunov exponent, models, evaluation).
 The graphs associated with the solution: [`graphs/`](graphs/).
+Language-neutral SVGs of the same figures, for translation: `make plots-svg` writes [`graphs/svg/`](graphs/svg/), text kept as `<text>` keyed in `data-i18n`, keys and English text in [`graphs/svg/texts.json`](graphs/svg/texts.json).
 The report: [`docs/report.pdf`](docs/report.pdf).
 
 ## The problem

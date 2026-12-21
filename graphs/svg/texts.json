@@ -1,0 +1,689 @@
+{
+ "project": "can-ai-predict-chaos",
+ "generated_by": "make plots-svg",
+ "conventions": {
+  "keys": "data-i18n on each <text>; the same key on every line of a multi-line text, with data-line",
+  "line_breaks": "\\n in a text is a line break; keep the number of lines",
+  "scripts": "^{...} superscript, _{...} subscript (rendered as <tspan>s)",
+  "numbers": "number-only texts have data-num: integer, decimal (separator '.') or power (10⁻⁴)",
+  "colours": "site negative of the PNG: 0.039 + 0.961 (1 - grey) on #0a0a0a",
+  "font": "var(--font-sans,'Inter Variable',Inter,system-ui,sans-serif)",
+  "budget": "budget_bytes is the size of the site image it replaces; gzip_bytes must not exceed it"
+ },
+ "figures": {
+  "lyapunov": {
+   "file": "lyapunov.svg",
+   "replaces": "src/assets/docs/chaos/lyapunov.webp",
+   "budget_bytes": 72914,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 0,
+   "bytes": 54632,
+   "gzip_bytes": 17650,
+   "texts": {
+    "chaos.lyapunov.a0.xlabel": "integration time (s)",
+    "chaos.lyapunov.a0.ylabel": "running estimate of λ (1/s)",
+    "chaos.lyapunov.a0.title": "Benettin estimate converges",
+    "chaos.lyapunov.a0.legend.0": "site demo start (2.2, 2.6)",
+    "chaos.lyapunov.a0.legend.1": "test initial conditions",
+    "chaos.lyapunov.a1.xlabel": "largest Lyapunov exponent λ (1/s), 200 s runs",
+    "chaos.lyapunov.a1.ylabel": "initial conditions",
+    "chaos.lyapunov.a1.title": "256 test initial conditions",
+    "chaos.lyapunov.a1.legend.0": "median λ = 1.39 s⁻¹\nLyapunov time = 0.72 s"
+   },
+   "numbers": [
+    {
+     "text": "10⁰",
+     "format": "power"
+    },
+    {
+     "text": "10¹",
+     "format": "power"
+    },
+    {
+     "text": "10²",
+     "format": "power"
+    },
+    {
+     "text": "0.0",
+     "format": "decimal"
+    },
+    {
+     "text": "0.5",
+     "format": "decimal"
+    },
+    {
+     "text": "1.0",
+     "format": "decimal"
+    },
+    {
+     "text": "1.5",
+     "format": "decimal"
+    },
+    {
+     "text": "2.0",
+     "format": "decimal"
+    },
+    {
+     "text": "2.5",
+     "format": "decimal"
+    },
+    {
+     "text": "3.0",
+     "format": "decimal"
+    },
+    {
+     "text": "3.5",
+     "format": "decimal"
+    },
+    {
+     "text": "4.0",
+     "format": "decimal"
+    },
+    {
+     "text": "1.1",
+     "format": "decimal"
+    },
+    {
+     "text": "1.2",
+     "format": "decimal"
+    },
+    {
+     "text": "1.3",
+     "format": "decimal"
+    },
+    {
+     "text": "1.4",
+     "format": "decimal"
+    },
+    {
+     "text": "1.6",
+     "format": "decimal"
+    },
+    {
+     "text": "0",
+     "format": "integer"
+    },
+    {
+     "text": "5",
+     "format": "integer"
+    },
+    {
+     "text": "10",
+     "format": "integer"
+    },
+    {
+     "text": "15",
+     "format": "integer"
+    },
+    {
+     "text": "20",
+     "format": "integer"
+    }
+   ]
+  },
+  "error_growth": {
+   "file": "error_growth.svg",
+   "replaces": "src/assets/docs/chaos/error-growth.webp",
+   "budget_bytes": 88060,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 2,
+   "bytes": 55267,
+   "gzip_bytes": 21852,
+   "texts": {
+    "chaos.error_growth.a0.xlabel": "time (Lyapunov times, 1 = 0.72 s)",
+    "chaos.error_growth.a0.ylabel": "phase-space distance to the truth",
+    "chaos.error_growth.a0.title": "Median error growth (256 trajectories)",
+    "chaos.error_growth.a0.legend.0": "exact physics, Δθ₀ = 10⁻⁴ rad",
+    "chaos.error_growth.a0.legend.1": "exact physics, Δθ₀ = 10⁻⁶ rad",
+    "chaos.error_growth.a0.legend.2": "exact physics, Δθ₀ = 10⁻⁸ rad",
+    "chaos.error_growth.a0.legend.3": "MLP (one-step map)",
+    "chaos.error_growth.a0.legend.4": "neural ODE",
+    "chaos.error_growth.a0.legend.5": "Hamiltonian NN, multi-step trained",
+    "chaos.error_growth.a0.legend.6": "persistence",
+    "chaos.error_growth.a0.legend.7": "∝ e^{λt}",
+    "chaos.error_growth.a1.xlabel": "time (Lyapunov times, 1 = 0.72 s)",
+    "chaos.error_growth.a1.ylabel": "end-bob position error (m)",
+    "chaos.error_growth.a1.text.0": "horizon threshold 0.1 m",
+    "chaos.error_growth.a1.title": "Where the forecast stops being useful"
+   },
+   "numbers": [
+    {
+     "text": "0",
+     "format": "integer"
+    },
+    {
+     "text": "5",
+     "format": "integer"
+    },
+    {
+     "text": "10",
+     "format": "integer"
+    },
+    {
+     "text": "15",
+     "format": "integer"
+    },
+    {
+     "text": "20",
+     "format": "integer"
+    },
+    {
+     "text": "25",
+     "format": "integer"
+    },
+    {
+     "text": "10⁻⁹",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁷",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁵",
+     "format": "power"
+    },
+    {
+     "text": "10⁻³",
+     "format": "power"
+    },
+    {
+     "text": "10⁻¹",
+     "format": "power"
+    },
+    {
+     "text": "10¹",
+     "format": "power"
+    }
+   ]
+  },
+  "horizons": {
+   "file": "horizons.svg",
+   "replaces": "src/assets/docs/chaos/horizons.webp",
+   "budget_bytes": 47770,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 0,
+   "bytes": 26996,
+   "gzip_bytes": 2505,
+   "texts": {
+    "chaos.horizons.a0.c0.xlabel": "seconds",
+    "chaos.horizons.a0.xlabel": "prediction horizon (Lyapunov times)",
+    "chaos.horizons.a0.ytick.0": "persistence",
+    "chaos.horizons.a0.ytick.1": "MLP (one-step map)",
+    "chaos.horizons.a0.ytick.2": "neural ODE",
+    "chaos.horizons.a0.ytick.3": "Hamiltonian NN, multi-step trained",
+    "chaos.horizons.a0.ytick.4": "exact physics, Δθ₀ = 10⁻⁴ rad",
+    "chaos.horizons.a0.ytick.5": "exact physics, Δθ₀ = 10⁻⁵ rad",
+    "chaos.horizons.a0.ytick.6": "exact physics, Δθ₀ = 10⁻⁶ rad",
+    "chaos.horizons.a0.ytick.7": "exact physics, Δθ₀ = 10⁻⁷ rad",
+    "chaos.horizons.a0.ytick.8": "exact physics, Δθ₀ = 10⁻⁸ rad",
+    "chaos.horizons.a0.title": "Time until the end bob is 0.1 m off"
+   },
+   "numbers": [
+    {
+     "text": "0",
+     "format": "integer"
+    },
+    {
+     "text": "5",
+     "format": "integer"
+    },
+    {
+     "text": "10",
+     "format": "integer"
+    },
+    {
+     "text": "15",
+     "format": "integer"
+    },
+    {
+     "text": "20",
+     "format": "integer"
+    },
+    {
+     "text": "25",
+     "format": "integer"
+    },
+    {
+     "text": "30",
+     "format": "integer"
+    },
+    {
+     "text": "40",
+     "format": "integer"
+    }
+   ]
+  },
+  "butterfly": {
+   "file": "butterfly.svg",
+   "replaces": "src/assets/docs/chaos/butterfly.webp",
+   "budget_bytes": 64582,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 0,
+   "bytes": 19171,
+   "gzip_bytes": 2312,
+   "texts": {
+    "chaos.butterfly.a0.xlabel": "initial-angle uncertainty Δθ₀ (rad)",
+    "chaos.butterfly.a0.ylabel": "median horizon (Lyapunov times)",
+    "chaos.butterfly.a0.title": "Each extra digit of precision buys the same, small, extra time",
+    "chaos.butterfly.a0.legend.0": "fit: 1.67 s per decade (ln10/λ = 1.66 s)",
+    "chaos.butterfly.a0.legend.1": "MLP (one-step map): 4.5 T_{λ} ≈ knowing θ₀ to 1.8e-03 rad",
+    "chaos.butterfly.a0.legend.2": "neural ODE: 4.5 T_{λ} ≈ knowing θ₀ to 1.8e-03 rad",
+    "chaos.butterfly.a0.legend.3": "Hamiltonian NN, multi-step trained: 4.9 T_{λ} ≈ knowing θ₀ to 1.2e-03 rad",
+    "chaos.butterfly.a0.legend.4": "exact physics, perturbed start (median, IQR)"
+   },
+   "numbers": [
+    {
+     "text": "10⁻⁹",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁸",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁷",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁶",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁵",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁴",
+     "format": "power"
+    },
+    {
+     "text": "10⁻³",
+     "format": "power"
+    },
+    {
+     "text": "10⁻²",
+     "format": "power"
+    },
+    {
+     "text": "2.5",
+     "format": "decimal"
+    },
+    {
+     "text": "5.0",
+     "format": "decimal"
+    },
+    {
+     "text": "7.5",
+     "format": "decimal"
+    },
+    {
+     "text": "10.0",
+     "format": "decimal"
+    },
+    {
+     "text": "12.5",
+     "format": "decimal"
+    },
+    {
+     "text": "15.0",
+     "format": "decimal"
+    },
+    {
+     "text": "17.5",
+     "format": "decimal"
+    },
+    {
+     "text": "20.0",
+     "format": "decimal"
+    }
+   ]
+  },
+  "trajectories": {
+   "file": "trajectories.svg",
+   "replaces": "src/assets/docs/chaos/trajectories.webp",
+   "budget_bytes": 111084,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 0,
+   "bytes": 32698,
+   "gzip_bytes": 6557,
+   "texts": {
+    "chaos.trajectories.a0.ylabel": "θ₁ (rad, wrapped)",
+    "chaos.trajectories.a0.legend.0": "truth",
+    "chaos.trajectories.a0.legend.1": "MLP (one-step map)",
+    "chaos.trajectories.a0.legend.2": "neural ODE",
+    "chaos.trajectories.a0.legend.3": "Hamiltonian NN, multi-step trained",
+    "chaos.trajectories.a1.ylabel": "θ₂ (rad, wrapped)",
+    "chaos.trajectories.a2.xlabel": "time (s)",
+    "chaos.trajectories.a2.ylabel": "end-bob error (m)",
+    "chaos.trajectories.a2.legend.0": "MLP (one-step map)",
+    "chaos.trajectories.a2.legend.1": "neural ODE",
+    "chaos.trajectories.a2.legend.2": "Hamiltonian NN, multi-step trained",
+    "chaos.trajectories.a2.legend.3": "exact physics, Δθ₀ = 10⁻⁴ rad",
+    "chaos.trajectories.a2.legend.4": "exact physics, Δθ₀ = 10⁻⁶ rad",
+    "chaos.trajectories.a2.legend.5": "exact physics, Δθ₀ = 10⁻⁸ rad",
+    "chaos.trajectories.title": "One test trajectory: forecasts follow the truth, then lose it"
+   },
+   "numbers": [
+    {
+     "text": "−2",
+     "format": "integer"
+    },
+    {
+     "text": "0",
+     "format": "integer"
+    },
+    {
+     "text": "2",
+     "format": "integer"
+    },
+    {
+     "text": "1",
+     "format": "integer"
+    },
+    {
+     "text": "3",
+     "format": "integer"
+    },
+    {
+     "text": "4",
+     "format": "integer"
+    },
+    {
+     "text": "5",
+     "format": "integer"
+    },
+    {
+     "text": "6",
+     "format": "integer"
+    },
+    {
+     "text": "7",
+     "format": "integer"
+    },
+    {
+     "text": "8",
+     "format": "integer"
+    },
+    {
+     "text": "10⁻⁸",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁶",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁴",
+     "format": "power"
+    },
+    {
+     "text": "10⁻²",
+     "format": "power"
+    },
+    {
+     "text": "10⁰",
+     "format": "power"
+    }
+   ]
+  },
+  "phase_portraits": {
+   "file": "phase_portraits.svg",
+   "replaces": "src/assets/docs/chaos/phase-portraits.webp",
+   "budget_bytes": 161036,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 0,
+   "bytes": 79015,
+   "gzip_bytes": 28173,
+   "texts": {
+    "chaos.phase_portraits.a0.xlabel": "θ₂ (rad)",
+    "chaos.phase_portraits.a0.ylabel": "ω₂ (rad/s)",
+    "chaos.phase_portraits.a0.title": "truth",
+    "chaos.phase_portraits.a1.xlabel": "θ₂ (rad)",
+    "chaos.phase_portraits.a1.title": "MLP (one-step map)",
+    "chaos.phase_portraits.a2.xlabel": "θ₂ (rad)",
+    "chaos.phase_portraits.a2.title": "neural ODE",
+    "chaos.phase_portraits.a3.xlabel": "θ₂ (rad)",
+    "chaos.phase_portraits.a3.title": "Hamiltonian NN, multi-step trained",
+    "chaos.phase_portraits.title": "Phase portraits over 60 s from the same start (outer rod)"
+   },
+   "numbers": [
+    {
+     "text": "−2",
+     "format": "integer"
+    },
+    {
+     "text": "0",
+     "format": "integer"
+    },
+    {
+     "text": "2",
+     "format": "integer"
+    },
+    {
+     "text": "−15",
+     "format": "integer"
+    },
+    {
+     "text": "−10",
+     "format": "integer"
+    },
+    {
+     "text": "−5",
+     "format": "integer"
+    },
+    {
+     "text": "5",
+     "format": "integer"
+    },
+    {
+     "text": "10",
+     "format": "integer"
+    },
+    {
+     "text": "15",
+     "format": "integer"
+    }
+   ]
+  },
+  "energy_drift": {
+   "file": "energy_drift.svg",
+   "replaces": "src/assets/docs/chaos/energy-drift.webp",
+   "budget_bytes": 46026,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 3,
+   "bytes": 29477,
+   "gzip_bytes": 15792,
+   "texts": {
+    "chaos.energy_drift.a0.xlabel": "time (s)",
+    "chaos.energy_drift.a0.ylabel": "|E(t) − E(0)| (J), median and IQR",
+    "chaos.energy_drift.a0.title": "Energy drift of the forecasts (E(0) between 10 and 25 J)",
+    "chaos.energy_drift.a0.legend.0": "MLP (one-step map)",
+    "chaos.energy_drift.a0.legend.1": "neural ODE",
+    "chaos.energy_drift.a0.legend.2": "Hamiltonian NN, multi-step trained",
+    "chaos.energy_drift.a0.legend.3": "exact RK4, h = 1/600 s"
+   },
+   "numbers": [
+    {
+     "text": "0",
+     "format": "integer"
+    },
+    {
+     "text": "5",
+     "format": "integer"
+    },
+    {
+     "text": "10",
+     "format": "integer"
+    },
+    {
+     "text": "15",
+     "format": "integer"
+    },
+    {
+     "text": "20",
+     "format": "integer"
+    },
+    {
+     "text": "25",
+     "format": "integer"
+    },
+    {
+     "text": "30",
+     "format": "integer"
+    },
+    {
+     "text": "10⁻¹²",
+     "format": "power"
+    },
+    {
+     "text": "10⁻¹⁰",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁸",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁶",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁴",
+     "format": "power"
+    },
+    {
+     "text": "10⁻²",
+     "format": "power"
+    },
+    {
+     "text": "10⁰",
+     "format": "power"
+    }
+   ]
+  },
+  "multistep": {
+   "file": "multistep.svg",
+   "replaces": "src/assets/docs/chaos/multistep.webp",
+   "budget_bytes": 51734,
+   "fallback": false,
+   "dense_lines": "vector",
+   "raster_layers": 0,
+   "bytes": 32778,
+   "gzip_bytes": 5073,
+   "texts": {
+    "chaos.multistep.a0.xlabel": "time (Lyapunov times)",
+    "chaos.multistep.a0.ylabel": "median end-bob error (m)",
+    "chaos.multistep.a0.title": "Error growth",
+    "chaos.multistep.a0.legend.0": "MLP, one-step",
+    "chaos.multistep.a0.legend.1": "MLP, multi-step",
+    "chaos.multistep.a0.legend.2": "HNN, one-step",
+    "chaos.multistep.a0.legend.3": "HNN, multi-step",
+    "chaos.multistep.a1.xlabel": "difference of median horizon (s)",
+    "chaos.multistep.a1.ytick.0": "MLP: multi-step − one-step",
+    "chaos.multistep.a1.ytick.1": "MLP: control − one-step",
+    "chaos.multistep.a1.ytick.2": "MLP: multi-step − control",
+    "chaos.multistep.a1.ytick.3": "HNN: multi-step − one-step",
+    "chaos.multistep.a1.ytick.4": "HNN: control − one-step",
+    "chaos.multistep.a1.ytick.5": "HNN: multi-step − control",
+    "chaos.multistep.a1.title": "Horizon gain\n(95 % CI; filled = significant)",
+    "chaos.multistep.a2.xlabel": "difference of median |ΔE| at 30 s (J)",
+    "chaos.multistep.a2.title": "Energy error change\n(95 % CI; filled = significant)",
+    "chaos.multistep.title": "Does multi-step training lengthen the horizon? Paired bootstrap over 256 test pendulums"
+   },
+   "numbers": [
+    {
+     "text": "0",
+     "format": "integer"
+    },
+    {
+     "text": "2",
+     "format": "integer"
+    },
+    {
+     "text": "4",
+     "format": "integer"
+    },
+    {
+     "text": "6",
+     "format": "integer"
+    },
+    {
+     "text": "8",
+     "format": "integer"
+    },
+    {
+     "text": "10",
+     "format": "integer"
+    },
+    {
+     "text": "10⁻⁵",
+     "format": "power"
+    },
+    {
+     "text": "10⁻⁴",
+     "format": "power"
+    },
+    {
+     "text": "10⁻³",
+     "format": "power"
+    },
+    {
+     "text": "10⁻²",
+     "format": "power"
+    },
+    {
+     "text": "10⁻¹",
+     "format": "power"
+    },
+    {
+     "text": "10⁰",
+     "format": "power"
+    },
+    {
+     "text": "−0.1",
+     "format": "decimal"
+    },
+    {
+     "text": "0.0",
+     "format": "decimal"
+    },
+    {
+     "text": "0.1",
+     "format": "decimal"
+    },
+    {
+     "text": "0.2",
+     "format": "decimal"
+    },
+    {
+     "text": "−0.06",
+     "format": "decimal"
+    },
+    {
+     "text": "−0.03",
+     "format": "decimal"
+    },
+    {
+     "text": "0.00",
+     "format": "decimal"
+    },
+    {
+     "text": "0.03",
+     "format": "decimal"
+    },
+    {
+     "text": "0.06",
+     "format": "decimal"
+    }
+   ]
+  }
+ }
+}

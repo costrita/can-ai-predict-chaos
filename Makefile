@@ -6,7 +6,7 @@ DEVICE ?= cpu
 export CHAOS_DEVICE := $(DEVICE)
 export PYTHONUNBUFFERED := 1
 
-.PHONY: all data train train-onestep train-multistep evaluate plots export report test test-py test-ts clean
+.PHONY: all data train train-onestep train-multistep evaluate plots plots-svg export report test test-py test-ts clean
 
 all: data train evaluate plots export report test
 
@@ -26,6 +26,9 @@ evaluate:         ## forecasts vs truth vs butterfly baseline, paired bootstrap 
 
 plots:            ## figures (graphs/*.png, graphs/*.pdf)
 	$(PY) -m chaos.plots
+
+plots-svg:        ## language-neutral SVGs keyed for translation (graphs/svg/; svgo through bunx or npx)
+	$(PY) -m chaos.plots --svg-neutral
 
 export:           ## browser weights, manifest and test vectors (export/)
 	$(PY) -m chaos.export

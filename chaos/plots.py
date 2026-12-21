@@ -1,9 +1,13 @@
 """Draw every figure into graphs/ as PNG and PDF (python -m chaos.plots).
 
 Monochrome-friendly: forecasters are told apart by line style and grey level, not by colour.
+
+python -m chaos.plots --svg-neutral writes language-neutral SVGs to graphs/svg/ instead, with every
+text keyed for translation (see chaos/svg_neutral.py); the PNG and PDF are left alone.
 """
 
 import json
+import sys
 
 import matplotlib
 import matplotlib.ticker
@@ -47,7 +51,18 @@ def exact_name(e: int) -> str:
     return f"Exact, dθ0=1e{e}"
 
 
+SVG = None  # an svg_neutral.Exporter in --svg-neutral mode
+
+# --svg-neutral: the site image each figure replaces, and its size in bytes (the SVG's gzip budget)
+SITE = {g: (f"src/assets/docs/chaos/{g.replace('_', '-')}.webp", b) for g, b in (
+    ("butterfly", 64582), ("energy_drift", 46026), ("error_growth", 88060), ("horizons", 47770),
+    ("lyapunov", 72914), ("multistep", 51734), ("phase_portraits", 161036), ("trajectories", 111084))}
+
+
 def save(fig, name):
+    if SVG is not None:
+        SVG.save(fig, name)
+        return
     C.GRAPHS_DIR.mkdir(exist_ok=True)
     fig.savefig(C.GRAPHS_DIR / f"{name}.png", dpi=200)
     fig.savefig(C.GRAPHS_DIR / f"{name}.pdf", metadata={"CreationDate": None})  # reproducible bytes
@@ -283,8 +298,18 @@ def main():
     # 8. Multi-step (rollout) training against one-step training ---------------------------
     if "MLP-MS|horizon" in c and "HNN-MS|horizon" in c:
         multistep_figure(c, m, x, tl)
-    print(f"wrote {len(list(C.GRAPHS_DIR.glob('*.png')))} figures to {C.GRAPHS_DIR}")
+    if SVG is None:
+        print(f"wrote {len(list(C.GRAPHS_DIR.glob('*.png')))} figures to {C.GRAPHS_DIR}")
+
+
+def main_svg():
+    global SVG
+    from .svg_neutral import Exporter
+
+    SVG = Exporter("chaos", C.GRAPHS_DIR / "svg", SITE)
+    main()
+    SVG.finish("can-ai-predict-chaos")
 
 
 if __name__ == "__main__":
-    main()
+    main_svg() if "--svg-neutral" in sys.argv[1:] else main()
