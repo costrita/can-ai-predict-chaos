@@ -14,8 +14,8 @@ Image credits: Catslash, *Double-compound-pendulum.gif*, Wikimedia Commons, publ
 This project asks whether a neural network that has watched thousands of double pendulums can
 forecast a new one, and how its forecast compares with the best possible forecast: the exact
 physics itself, started from an initial state that is known only to finite precision. It continues
-a 2019 bibliographic study by the author, *Chaotic physical systems and the butterfly effect*,
-which explored the Lorenz model and the double pendulum through Python simulations.
+a 2019 bibliographic study by the author and five fellow students, *Chaotic physical systems and the
+butterfly effect*, which explored the Lorenz model and the double pendulum through Python simulations.
 
 The science behind it: [Double pendulum](https://en.wikipedia.org/wiki/Double_pendulum),
 [Lyapunov exponent](https://en.wikipedia.org/wiki/Lyapunov_exponent),
@@ -173,4 +173,5 @@ data/           generated datasets (git-ignored)
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The Inter subset in `fonts/` is under the SIL
+Open Font License 1.1 ([`fonts/OFL.txt`](fonts/OFL.txt)).

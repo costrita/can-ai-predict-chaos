@@ -108,8 +108,8 @@ like any other perturbation. Learned forecasters of chaotic systems are therefor
 by their valid prediction time in Lyapunov times @pathak2018. A model can also be compared with
 the exact equations through the initial uncertainty that would give the same horizon.
 
-This project continues a 2019 bibliographic study by the author, _Chaotic physical systems and the
-butterfly effect_, which explored the Lorenz model and the double pendulum through Python
+This project continues a 2019 bibliographic study by the author and five fellow students, _Chaotic
+physical systems and the butterfly effect_, which explored the Lorenz model and the double pendulum through Python
 simulations.
 
 = Method
